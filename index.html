@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>一次函數 · 畫圖練習</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+  :root {
+    --navy:   #1E3A6E;
+    --blue:   #2C6FC7;
+    --sky:    #5BA4F5;
+    --mint:   #4ECDC4;
+    --coral:  #FF6B6B;
+    --white:  #FFFFFF;
+    --gray1:  #F0F4FB;
+    --gray2:  #D8E4F5;
+    --gray3:  #8BA3C7;
+    --shadow: rgba(30,58,110,0.13);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--gray1);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    background: var(--navy);
+    padding: 10px 20px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+  }
+  .header-title {
+    font-family: 'Nunito', sans-serif;
+    color: var(--white);
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .question-counter {
+    font-family: 'Nunito', sans-serif;
+    color: var(--sky);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .function-card {
+    background: var(--white);
+    margin: 12px 16px 0;
+    border-radius: 16px;
+    padding: 12px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    box-shadow: 0 4px 18px var(--shadow);
+    flex-shrink: 0;
+    border-left: 6px solid var(--blue);
+    position: relative;
+    overflow: hidden;
+  }
+  .function-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(92,164,245,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .func-label {
+    font-size: 12px;
+    color: var(--gray3);
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .func-expr {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(26px, 4.5vw, 40px);
+    font-weight: 900;
+    color: var(--navy);
+  }
+
+  .hint-strip {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--gray3);
+    font-weight: 600;
+    padding: 5px 0 0;
+    flex-shrink: 0;
+  }
+
+  .main-area {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 8px 16px;
+    min-height: 0;
+  }
+
+  .canvas-panel {
+    background: var(--white);
+    border-radius: 16px;
+    box-shadow: 0 4px 18px var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--white);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .draw-header   { background: linear-gradient(90deg, var(--blue), var(--sky)); }
+  .answer-header { background: linear-gradient(90deg, #2E7D5E, var(--mint)); }
+
+  .panel-canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+
+  .answer-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(240,248,255,0.93);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    backdrop-filter: blur(2px);
+    transition: opacity 0.4s ease;
+    z-index: 5;
+  }
+  .answer-overlay.hidden { opacity: 0; pointer-events: none; }
+  .answer-overlay-icon { font-size: 36px; }
+  .answer-overlay-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gray3);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* state indicator dot */
+  .draw-state-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #ccc;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .dot-idle     { background: #F0A500; }
+  .dot-dragging { background: var(--coral); animation: pulse 0.9s infinite; }
+  .dot-done     { background: #27AE60; }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50%      { transform: scale(1.4); }
+  }
+
+  /* toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 16px 10px;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .tool-group { display: flex; gap: 8px; align-items: center; }
+
+  .btn {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    border: none;
+    border-radius: 50px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: transform 0.12s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.94); }
+  .btn-check { background: linear-gradient(135deg,#27AE60,#2ECC71); color:white; box-shadow:0 4px 12px rgba(39,174,96,.38); }
+  .btn-erase { background: var(--white); color: var(--coral); border: 2px solid var(--coral); padding: 8px 16px; font-size:13px; }
+  .btn-new   { background: linear-gradient(135deg,var(--navy),var(--blue)); color:white; box-shadow:0 4px 12px rgba(30,58,110,.32); }
+
+  .btn-color {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s, border-color 0.1s;
+    touch-action: manipulation;
+  }
+  .btn-color.active { border-color: var(--navy); transform: scale(1.15); }
+
+  .stroke-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--gray2);
+    background: white;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  .stroke-btn.active { border-color: var(--navy); background: var(--navy); }
+  .stroke-dot { background: #555; border-radius: 50%; pointer-events: none; }
+  .stroke-btn.active .stroke-dot { background: white; }
+
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--navy);
+    color: white;
+    padding: 9px 22px;
+    border-radius: 50px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.28s, transform 0.28s;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeInDown {
+    from { opacity:0; transform:translateY(-16px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .function-card { animation: fadeInDown 0.35s ease both; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">📐 一次函數 · 畫圖練習</div>
+  <div class="question-counter" id="qCounter">第 1 題</div>
+</header>
+
+<div class="function-card" id="funcCard">
+  <span class="func-label">函數</span>
+  <span class="func-expr" id="funcExpr">y = 2x − 1</span>
+</div>
+
+<div class="hint-strip">在左側座標系中滑動手指，畫出一條直線</div>
+
+<div class="main-area">
+
+  <div class="canvas-panel">
+    <div class="panel-header draw-header">
+      <div class="draw-state-dot dot-idle" id="stateDot"></div>
+      <span id="stateLabel">滑動手指來畫直線</span>
+    </div>
+    <div class="panel-canvas-wrap" id="drawWrap">
+      <canvas id="gridCanvas"></canvas>
+      <canvas id="linesCanvas"></canvas>
+      <canvas id="previewCanvas"></canvas>
+    </div>
+  </div>
+
+  <div class="canvas-panel">
+    <div class="panel-header answer-header">
+      <span>✅</span>
+      <span>參考答案</span>
+    </div>
+    <div class="panel-canvas-wrap" id="answerWrap">
+      <canvas id="answerCanvas"></canvas>
+      <div class="answer-overlay" id="answerOverlay">
+        <div class="answer-overlay-icon">🔒</div>
+        <div class="answer-overlay-text">按下「檢查答案」<br>查看正確圖形</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toolbar">
+  <div class="tool-group">
+    <div class="btn-color active" style="background:#E83E3E" data-color="#E83E3E"></div>
+    <div class="btn-color" style="background:#2C6FC7" data-color="#2C6FC7"></div>
+    <div class="btn-color" style="background:#2E7D5E" data-color="#2E7D5E"></div>
+    <div class="btn-color" style="background:#1A2E4A" data-color="#1A2E4A"></div>
+
+    <div class="stroke-btn active" data-width="2.5">
+      <div class="stroke-dot" style="width:5px;height:5px"></div>
+    </div>
+    <div class="stroke-btn" data-width="4">
+      <div class="stroke-dot" style="width:8px;height:8px"></div>
+    </div>
+    <div class="stroke-btn" data-width="6.5">
+      <div class="stroke-dot" style="width:12px;height:12px"></div>
+    </div>
+
+    <button class="btn btn-erase" id="eraseBtn">🧹 清除</button>
+  </div>
+  <div class="tool-group">
+    <button class="btn btn-check" id="checkBtn">🔍 檢查答案</button>
+    <button class="btn btn-new"   id="newBtn">🔀 換題目</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Function pool ─────────────────────────────
+const LINEAR_FUNCS = [
+  { label:'y = x',       fn: x => x        },
+  { label:'y = −x',      fn: x => -x       },
+  { label:'y = 2x',      fn: x => 2*x      },
+  { label:'y = −2x',     fn: x => -2*x     },
+  { label:'y = x + 1',   fn: x => x+1      },
+  { label:'y = x − 1',   fn: x => x-1      },
+  { label:'y = x + 2',   fn: x => x+2      },
+  { label:'y = x − 2',   fn: x => x-2      },
+  { label:'y = −x + 1',  fn: x => -x+1     },
+  { label:'y = −x − 1',  fn: x => -x-1     },
+  { label:'y = −x + 2',  fn: x => -x+2     },
+  { label:'y = −x − 2',  fn: x => -x-2     },
+  { label:'y = 2x + 1',  fn: x => 2*x+1   },
+  { label:'y = 2x − 1',  fn: x => 2*x-1   },
+  { label:'y = 2x + 2',  fn: x => 2*x+2   },
+  { label:'y = 2x − 2',  fn: x => 2*x-2   },
+  { label:'y = −2x + 1', fn: x => -2*x+1  },
+  { label:'y = −2x − 1', fn: x => -2*x-1  },
+  { label:'y = −2x + 2', fn: x => -2*x+2  },
+  { label:'y = −2x − 2', fn: x => -2*x-2  },
+];
+const CONST_FUNCS = [
+  { label:'y = 1',  fn: x => 1  },
+  { label:'y = −1', fn: x => -1 },
+  { label:'y = 2',  fn: x => 2  },
+  { label:'y = −2', fn: x => -2 },
+];
+
+let currentFunc  = null;
+let questionCount = 0;
+
+function pickFunc() {
+  const pool = Math.random() < 0.17 ? CONST_FUNCS : LINEAR_FUNCS;
+  let f;
+  do { f = pool[Math.floor(Math.random() * pool.length)]; }
+  while (currentFunc && f.label === currentFunc.label);
+  return f;
+}
+
+// ── Coordinate helpers (range ±3.4, ticks ±3) ─
+const RANGE   = 3.4;
+const TICK_V  = [-3,-2,-1,1,2,3];
+const DPR     = window.devicePixelRatio || 1;
+
+function c2p(cx, cy, w, h) {
+  return {
+    x: (cx + RANGE) / (2*RANGE) * w,
+    y: (1 - (cy + RANGE) / (2*RANGE)) * h
+  };
+}
+
+function resizeCanvas(canvas, wrap) {
+  const r = wrap.getBoundingClientRect();
+  canvas.width  = r.width  * DPR;
+  canvas.height = r.height * DPR;
+  canvas.style.width  = r.width  + 'px';
+  canvas.style.height = r.height + 'px';
+  canvas.getContext('2d').scale(DPR, DPR);
+  return { w: r.width, h: r.height };
+}
+
+// ── Draw coordinate grid ───────────────────────
+function drawGrid(ctx, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  const O  = c2p(0, 0, w, h);
+  const AX = '#3A3A5A';
+
+  // Grid lines
+  ctx.strokeStyle = '#DDE5F5'; ctx.lineWidth = 0.75;
+  TICK_V.forEach(v => {
+    const px = c2p(v,0,w,h), py = c2p(0,v,w,h);
+    ctx.beginPath(); ctx.moveTo(px.x,0);  ctx.lineTo(px.x,h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,py.y);  ctx.lineTo(w,py.y); ctx.stroke();
+  });
+
+  // Axes
+  ctx.strokeStyle = AX; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0,O.y);  ctx.lineTo(w-14,O.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(O.x,h);  ctx.lineTo(O.x,14);   ctx.stroke();
+
+  // Arrowheads
+  ctx.fillStyle = AX;
+  ctx.beginPath(); ctx.moveTo(w-14,O.y); ctx.lineTo(w-23,O.y-5); ctx.lineTo(w-23,O.y+5); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(O.x,14);   ctx.lineTo(O.x-5,24);   ctx.lineTo(O.x+5,24);   ctx.closePath(); ctx.fill();
+
+  // Ticks + labels
+  const fs = Math.max(9, Math.min(12, w/32));
+  ctx.font = `${fs}px Nunito, sans-serif`;
+  ctx.fillStyle = '#888AAA';
+  TICK_V.forEach(v => {
+    const px = c2p(v,0,w,h), py = c2p(0,v,w,h);
+    ctx.strokeStyle = AX; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(px.x,O.y-4); ctx.lineTo(px.x,O.y+4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(O.x-4,py.y); ctx.lineTo(O.x+4,py.y); ctx.stroke();
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillText(v, px.x, O.y+6);
+    ctx.textAlign='right';  ctx.textBaseline='middle';
+    ctx.fillText(v, O.x-7,  py.y);
+  });
+
+  // x y labels
+  const fsB = Math.max(11, Math.min(14, w/26));
+  ctx.font = `bold ${fsB}px Nunito, sans-serif`; ctx.fillStyle = AX;
+  ctx.textAlign='left';   ctx.textBaseline='middle'; ctx.fillText('x', w-10, O.y);
+  ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText('y', O.x, 5);
+
+  // O
+  ctx.font = `${Math.max(9,Math.min(11,w/34))}px Noto Sans TC, sans-serif`;
+  ctx.fillStyle='#AAAACC'; ctx.textAlign='right'; ctx.textBaseline='top';
+  ctx.fillText('O', O.x-5, O.y+4);
+}
+
+// ── Draw function curve (for answer) ──────────
+function drawFuncLine(ctx, w, h, fn, color, lw) {
+  const pts = [];
+  for (let i = 0; i <= 500; i++) {
+    const cx = -RANGE + 2*RANGE * i/500;
+    const cy = fn(cx);
+    if (cy < -RANGE-0.3 || cy > RANGE+0.3) continue;
+    pts.push(c2p(cx, cy, w, h));
+  }
+  if (pts.length < 2) return;
+  ctx.strokeStyle=color; ctx.lineWidth=lw;
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+}
+
+// ── Clip line to canvas rect and draw ─────────
+function drawExtendedLine(ctx, x1, y1, x2, y2, w, h, color, lw, dashed) {
+  const dx = x2-x1, dy = y2-y1;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+
+  let tMin=-1e9, tMax=1e9;
+  function clip(num, den) {
+    if (Math.abs(den)<1e-9) { if(num<0) tMax=-1e9; return; }
+    const t=num/den;
+    if(den>0) tMin=Math.max(tMin,t); else tMax=Math.min(tMax,t);
+  }
+  clip(-x1,dx); clip(x1-w,-dx);
+  clip(-y1,dy); clip(y1-h,-dy);
+  if (tMin>tMax) return;
+
+  const ax=x1+tMin*dx, ay=y1+tMin*dy;
+  const bx=x1+tMax*dx, by=y1+tMax*dy;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth   = lw;
+  ctx.lineCap     = 'round';
+  ctx.globalAlpha = dashed ? 0.5 : 1;
+  ctx.setLineDash(dashed ? [9,6] : []);
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+// ── DOM refs ────────────────────────────────
+const gridCanvas    = document.getElementById('gridCanvas');
+const linesCanvas   = document.getElementById('linesCanvas');
+const previewCanvas = document.getElementById('previewCanvas');
+const answerCanvas  = document.getElementById('answerCanvas');
+const drawWrap      = document.getElementById('drawWrap');
+const answerWrap    = document.getElementById('answerWrap');
+const funcExpr      = document.getElementById('funcExpr');
+const qCounter      = document.getElementById('qCounter');
+const answerOverlay = document.getElementById('answerOverlay');
+const funcCard      = document.getElementById('funcCard');
+const stateDot      = document.getElementById('stateDot');
+const stateLabel    = document.getElementById('stateLabel');
+
+// ── Drawing state ────────────────────────────
+let dragging    = false;
+let startX=0,  startY=0;
+let drawColor   = '#E83E3E';
+let drawWidth   = 2.5;
+let answerShown = false;
+let dims = { w:300, h:300 };
+
+function setDot(mode) {
+  stateDot.className = 'draw-state-dot dot-' + mode;
+  stateLabel.textContent =
+    mode==='idle'     ? '滑動手指來畫直線'         :
+    mode==='dragging' ? '繼續滑動，放手確定直線' :
+                        '直線畫好！可繼續畫或清除';
+}
+
+function getPos(e) {
+  const rect = previewCanvas.getBoundingClientRect();
+  const src  = e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : e);
+  return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+}
+
+previewCanvas.addEventListener('mousedown',  onStart);
+previewCanvas.addEventListener('mousemove',  onMove);
+previewCanvas.addEventListener('mouseup',    onEnd);
+previewCanvas.addEventListener('mouseleave', onEnd);
+previewCanvas.addEventListener('touchstart', onStart, {passive:false});
+previewCanvas.addEventListener('touchmove',  onMove,  {passive:false});
+previewCanvas.addEventListener('touchend',   onEnd,   {passive:false});
+
+function onStart(e) {
+  e.preventDefault();
+  const p = getPos(e);
+  dragging = true; startX = p.x; startY = p.y;
+  setDot('dragging');
+}
+
+function onMove(e) {
+  if (!dragging) return;
+  e.preventDefault();
+  const p = getPos(e);
+  const ctx = previewCanvas.getContext('2d');
+  ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+  drawExtendedLine(ctx, startX, startY, p.x, p.y, dims.w, dims.h, drawColor, drawWidth, true);
+}
+
+function onEnd(e) {
+  if (!dragging) return;
+  e.preventDefault();
+  dragging = false;
+  const p = getPos(e);
+
+  // Clear preview
+  previewCanvas.getContext('2d').clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+  // Commit only if drag long enough
+  const dist = Math.hypot(p.x-startX, p.y-startY);
+  if (dist > 8) {
+    const lCtx = linesCanvas.getContext('2d');
+    drawExtendedLine(lCtx, startX, startY, p.x, p.y, dims.w, dims.h, drawColor, drawWidth, false);
+    setDot('done');
+  } else {
+    setDot('idle');
+  }
+}
+
+// ── Canvas init ──────────────────────────────
+function initCanvases() {
+  dims = resizeCanvas(gridCanvas,    drawWrap);
+         resizeCanvas(linesCanvas,   drawWrap);
+         resizeCanvas(previewCanvas, drawWrap);
+         resizeCanvas(answerCanvas,  answerWrap);
+
+  drawGrid(gridCanvas.getContext('2d'), dims.w, dims.h);
+
+  const aCtx = answerCanvas.getContext('2d');
+  drawGrid(aCtx, dims.w, dims.h);
+  if (answerShown && currentFunc)
+    drawFuncLine(aCtx, dims.w, dims.h, currentFunc.fn, '#27AE60', 3.5);
+}
+window.addEventListener('resize', initCanvases);
+
+// ── Toolbar ──────────────────────────────────
+document.querySelectorAll('.btn-color').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.btn-color').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+    drawColor = el.dataset.color;
+  });
+});
+document.querySelectorAll('.stroke-btn').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.stroke-btn').forEach(b=>b.classList.remove('active'));
+    el.classList.add('active');
+    drawWidth = parseFloat(el.dataset.width);
+  });
+});
+
+document.getElementById('eraseBtn').addEventListener('click', () => {
+  linesCanvas.getContext('2d').clearRect(0,0,linesCanvas.width,linesCanvas.height);
+  previewCanvas.getContext('2d').clearRect(0,0,previewCanvas.width,previewCanvas.height);
+  dragging = false; setDot('idle');
+  showToast('已清除 🧹');
+});
+
+document.getElementById('checkBtn').addEventListener('click', () => {
+  if (answerShown) { showToast('答案已顯示囉 ✅'); return; }
+  answerShown = true;
+  answerOverlay.classList.add('hidden');
+  const aCtx = answerCanvas.getContext('2d');
+  drawGrid(aCtx, dims.w, dims.h);
+  drawFuncLine(aCtx, dims.w, dims.h, currentFunc.fn, '#27AE60', 3.5);
+  showToast('正確答案出現囉！對比看看 👀');
+});
+
+document.getElementById('newBtn').addEventListener('click', newQuestion);
+
+// ── New question ─────────────────────────────
+function newQuestion() {
+  currentFunc = pickFunc();
+  questionCount++;
+  qCounter.textContent = `第 ${questionCount} 題`;
+
+  funcCard.style.animation = 'none';
+  funcCard.offsetHeight;
+  funcCard.style.animation = 'fadeInDown 0.35s ease both';
+  funcExpr.textContent = currentFunc.label;
+
+  linesCanvas.getContext('2d').clearRect(0,0,linesCanvas.width,linesCanvas.height);
+  previewCanvas.getContext('2d').clearRect(0,0,previewCanvas.width,previewCanvas.height);
+
+  answerShown = false;
+  answerOverlay.classList.remove('hidden');
+  const aCtx = answerCanvas.getContext('2d');
+  drawGrid(aCtx, dims.w, dims.h);
+
+  dragging = false; setDot('idle');
+}
+
+// ── Toast ────────────────────────────────────
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Boot ─────────────────────────────────────
+requestAnimationFrame(() => {
+  setTimeout(() => { initCanvases(); newQuestion(); }, 80);
+});
+</script>
+</body>
+</html>
